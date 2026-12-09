@@ -277,6 +277,65 @@ class WorkspaceTests(TestCase):
         self.assertFalse(WorkspaceMembership.objects.filter(user=self.member).exists())
         self.assertTrue(WorkspaceInvitation.objects.filter(workspace=workspace).exists())
 
+    def test_invited_member_joins_workspace_after_accepting_invitation(self):
+        self.client.force_login(self.owner)
+        self.client.post(reverse("create_workspace"), {"name": "Acme PME"})
+        workspace = Workspace.objects.get(owner=self.owner)
+        self.client.post(
+            reverse("add_workspace_member"), {"email": "MEMBER@example.com"}
+        )
+        invitation = WorkspaceInvitation.objects.get(workspace=workspace)
+        self.assertEqual(invitation.email.casefold(), "member@example.com")
+        self.assertIsNone(invitation.accepted_at)
+
+        self.client.force_login(self.member)
+        response = self.client.post(
+            reverse("accept_workspace_invitation", kwargs={"token": invitation.token})
+        )
+        self.assertRedirects(response, reverse("dashboard"))
+        membership = WorkspaceMembership.objects.get(user=self.member)
+        self.assertEqual(membership.workspace, workspace)
+        self.assertEqual(membership.role, WorkspaceMembership.MEMBER)
+        invitation.refresh_from_db()
+        self.assertIsNotNone(invitation.accepted_at)
+
+    def test_invitation_cannot_be_accepted_by_another_account(self):
+        workspace = Workspace.objects.create(
+            name="Acme PME", owner=self.owner, license=self.owner.license
+        )
+        invitation = WorkspaceInvitation.objects.create(
+            workspace=workspace,
+            email="member@example.com",
+            invited_by=self.owner,
+            expires_at=timezone.now() + timedelta(days=7),
+        )
+        intruder = User.objects.create_user(
+            username="intruder", email="intruder@example.com", password="StrongPassword123!"
+        )
+        self.client.force_login(intruder)
+        self.client.post(
+            reverse("accept_workspace_invitation", kwargs={"token": invitation.token})
+        )
+        self.assertFalse(WorkspaceMembership.objects.filter(user=intruder).exists())
+        invitation.refresh_from_db()
+        self.assertIsNone(invitation.accepted_at)
+
+    def test_expired_invitation_cannot_be_accepted(self):
+        workspace = Workspace.objects.create(
+            name="Acme PME", owner=self.owner, license=self.owner.license
+        )
+        invitation = WorkspaceInvitation.objects.create(
+            workspace=workspace,
+            email="member@example.com",
+            invited_by=self.owner,
+            expires_at=timezone.now() - timedelta(days=1),
+        )
+        self.client.force_login(self.member)
+        self.client.post(
+            reverse("accept_workspace_invitation", kwargs={"token": invitation.token})
+        )
+        self.assertFalse(WorkspaceMembership.objects.filter(user=self.member).exists())
+
     def test_member_dashboard_uses_only_the_shared_workspace_license(self):
         workspace = Workspace.objects.create(
             name="Acme PME", owner=self.owner, license=self.owner.license
