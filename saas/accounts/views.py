@@ -20,8 +20,10 @@ from datetime import timedelta
 from pathlib import Path
 import base64
 import hashlib
+import logging
 import re
 import secrets
+import smtplib
 import tempfile
 from django.utils.encoding import force_bytes, force_str
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
@@ -54,6 +56,8 @@ from src.deployment.windows_media import (
     inspect_windows_iso,
 )
 
+
+logger = logging.getLogger(__name__)
 
 def _deployment_media_dir():
     return settings.BASE_DIR.parent / "media"
