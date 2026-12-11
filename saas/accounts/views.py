@@ -256,6 +256,24 @@ def _record_workspace_activity(workspace, actor, action, target_label=""):
             target_label=target_label,
         )
 
+def _send_verification_email(request, user):
+    uid = urlsafe_base64_encode(force_bytes(user.pk))
+    token = default_token_generator.make_token(user)
+    verification_url = request.build_absolute_uri(
+        reverse("verify_email", kwargs={"uidb64": uid, "token": token})
+    )
+    send_mail(
+        subject="Confirmez votre adresse e-mail SystAudit",
+        message=render_to_string(
+            "accounts/email_verification.txt",
+            {"user": user, "verification_url": verification_url},
+        ),
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        recipient_list=[user.email],
+    )
+    if _email_uses_console():
+        logger.info("Lien de confirmation (developpement) : %s", verification_url)
+
 
 def register_view(request):
     if request.user.is_authenticated:
@@ -265,45 +283,29 @@ def register_view(request):
         form = RegisterForm(request.POST)
 
         if form.is_valid():
-            user = form.save(commit=False)
-            user.is_active = False
-            user.save()
-
-            uid = urlsafe_base64_encode(force_bytes(user.pk))
-            token = default_token_generator.make_token(user)
-            verification_url = request.build_absolute_uri(
-                reverse(
-                    "verify_email",
-                    kwargs={"uidb64": uid, "token": token},
+            try:
+                with transaction.atomic():
+                    user = form.save(commit=False)
+                    user.is_active = False
+                    user.save()
+                    _send_verification_email(request, user)
+            except (smtplib.SMTPException, OSError):
+                logger.exception("Echec de l'envoi de l'e-mail de confirmation")
+                form.add_error(
+                    None,
+                    "Impossible d'envoyer l'e-mail de confirmation pour le moment. "
+                    "Aucun compte n'a été créé : réessayez dans quelques minutes.",
                 )
-            )
-
-            send_mail(
-                subject="Confirmez votre adresse e-mail SystAudit",
-                message=render_to_string(
-                    "accounts/email_verification.txt",
-                    {
-                        "user": user,
-                        "verification_url": verification_url,
-                    },
-                ),
-                from_email=settings.DEFAULT_FROM_EMAIL,
-                recipient_list=[user.email],
-            )
-
-            return render(
-                request,
-                "accounts/verification_sent.html",
-                {"email_console_mode": _email_uses_console()},
-            )
+            else:
+                return render(
+                    request,
+                    "accounts/verification_sent.html",
+                    {"email_console_mode": _email_uses_console()},
+                )
     else:
         form = RegisterForm()
 
-    return render(
-        request,
-        "accounts/register.html",
-        {"form": form},
-    )
+    return render(request, "accounts/register.html", {"form": form})
 
 
 def verify_email_view(request, uidb64, token):
