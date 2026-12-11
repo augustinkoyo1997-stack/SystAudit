@@ -1,7 +1,7 @@
 from django import forms
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.models import User
-
+from django.utils import timezone
 from .models import DeploymentProfile, ManagedComputer, RepairIntervention, ReplacedPart
 
 
@@ -110,6 +110,13 @@ class RepairInterventionForm(forms.ModelForm):
             "downtime_hours": forms.NumberInput(attrs={"min": "0", "step": "0.25"}),
         }
 
+    def clean_performed_at(self):
+        value = self.cleaned_data["performed_at"]
+        if value > timezone.localdate():
+            raise forms.ValidationError(
+                "La date d'intervention ne peut pas être dans le futur."
+            )
+        return value
 
 class DeploymentProfileForm(forms.ModelForm):
     APPLICATION_CHOICES = [
