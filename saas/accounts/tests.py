@@ -11,6 +11,7 @@ from urllib.parse import urlsplit
 from accounts.models import License, Workspace, WorkspaceInvitation, WorkspaceMembership
 from licensing.models import AuditReport, LicensedDevice
 from remediation.models import RemediationRequest
+from accounts.forms import RepairInterventionForm
 
 
 class LicenseValidityTests(TestCase):
@@ -595,3 +596,23 @@ class CompanyReportTests(_TestCase):
         self.client.force_login(self.user)
         response = self.client.get(self.url)
         self.assertEqual(response.context["total_computers"], 0)
+
+
+class RepairInterventionDateTests(TestCase):
+    def _form(self, performed_at):
+        return RepairInterventionForm({
+            "performed_at": performed_at,
+            "title": "Remplacement RAM",
+            "details": "",
+            "cost_xof": 1000,
+            "downtime_hours": 1,
+            "technician": "Test",
+        })
+
+    def test_future_date_is_rejected(self):
+        form = self._form(timezone.localdate() + timedelta(days=30))
+        self.assertFalse(form.is_valid())
+        self.assertIn("performed_at", form.errors)
+
+    def test_today_is_accepted(self):
+        self.assertTrue(self._form(timezone.localdate()).is_valid())
