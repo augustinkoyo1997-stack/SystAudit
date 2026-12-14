@@ -1,3 +1,4 @@
+from concurrent.futures import ThreadPoolExecutor
 from .system import get_system_info
 from .network import get_network_info, get_suspicious_ports
 from .security import (
@@ -369,6 +370,16 @@ def build_recommendations(findings):
     return recommendations
 
 
+def _execute_check(check_id, check):
+    try:
+        return check()
+    except Exception:
+        return _unknown_finding(
+            check_id,
+            "Le contrôle a échoué pendant la collecte; son résultat est inconnu.",
+        )
+    
+
 def run_audit():
     """
     Run a complete local security audit.
@@ -394,15 +405,12 @@ def run_audit():
     findings = []
     check_results = []
 
-    for check_id, label, check in checks:
-        try:
-            finding = check()
-        except Exception:
-            finding = _unknown_finding(
-                check_id,
-                "Le contrôle a échoué pendant la collecte; son résultat est inconnu.",
-            )
+    with ThreadPoolExecutor(max_workers=4) as executor:
+        outcomes = list(
+            executor.map(lambda item: _execute_check(item[0], item[2]), checks)
+        )
 
+    for (check_id, label, _check), finding in zip(checks, outcomes):
         if finding:
             finding["check_id"] = check_id
             findings.append(finding)

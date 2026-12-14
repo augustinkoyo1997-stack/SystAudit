@@ -17,8 +17,9 @@ def _run(*args, **kwargs):
     d'audit existantes la traitent déjà comme une vérification indisponible.
     """
     kwargs.setdefault("timeout", DEFAULT_COMMAND_TIMEOUT)
+    kwargs.setdefault("stdin", subprocess.DEVNULL)
+    kwargs.setdefault("creationflags", getattr(subprocess, "CREATE_NO_WINDOW", 0))
     return subprocess.run(*args, **kwargs)
-
 
 def is_administrator():
     """Check whether the current process has administrator/root privileges."""
