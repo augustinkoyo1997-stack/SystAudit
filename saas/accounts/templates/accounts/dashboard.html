@@ -1001,6 +1001,41 @@
     </section>
 
 
+        {% if client_download_url %}
+    <!-- =========================
+         TELECHARGEMENT DU CLIENT
+    ========================== -->
+
+    <section class="section">
+
+        <div class="section-header">
+            <div>
+                <h2>💻 Auditer un poste</h2>
+                <p class="section-description">
+                    Installez le programme SystAudit sur le PC à contrôler : aucune ligne de commande n'est nécessaire.
+                </p>
+            </div>
+        </div>
+
+        <p>
+            <a href="{{ client_download_url }}" rel="noopener" style="display:inline-block;padding:12px 22px;border-radius:10px;background:#2563eb;color:#fff;font-weight:600;text-decoration:none;">
+                ⬇ Télécharger SystAudit pour Windows
+            </a>
+        </p>
+
+        <ol>
+            <li>Ouvrez le fichier téléchargé. Windows demande l'autorisation administrateur : acceptez.</li>
+            <li>Copiez votre clé de licence (bouton « Copier » ci-dessous) et collez-la dans la fenêtre.</li>
+            <li>Cliquez sur « Lancer l'audit ». Le rapport apparaît ici en moins d'une minute.</li>
+        </ol>
+
+        <p class="section-description">
+            Si Windows affiche « Windows a protégé votre ordinateur », cliquez sur « Informations complémentaires », puis sur « Exécuter quand même ».
+        </p>
+
+    </section>
+    {% endif %}
+
     <!-- =========================
          LICENSE
     ========================== -->

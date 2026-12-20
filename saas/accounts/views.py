@@ -448,6 +448,7 @@ def dashboard_view(request):
             "pending_invitations": pending_invitations,
             "managed_computer_count": _managed_computers_for_user(request.user).count(),
             "email_console_mode": _email_uses_console(),
+            "client_download_url": _client_download_url(),
             "workspace_activity": workspace_activity,
         },
     )

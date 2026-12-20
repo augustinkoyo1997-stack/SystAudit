@@ -616,3 +616,28 @@ class RepairInterventionDateTests(TestCase):
 
     def test_today_is_accepted(self):
         self.assertTrue(self._form(timezone.localdate()).is_valid())
+
+
+
+class ClientDownloadTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username="dl", email="dl@example.com", password="StrongPassword123!"
+        )
+        self.client.force_login(self.user)
+
+    @override_settings(CLIENT_DOWNLOAD_URL="https://example.com/SystAudit.exe")
+    def test_download_button_is_shown_when_url_is_configured(self):
+        response = self.client.get(reverse("dashboard"))
+        self.assertContains(response, "https://example.com/SystAudit.exe")
+        self.assertContains(response, "Télécharger SystAudit")
+
+    @override_settings(CLIENT_DOWNLOAD_URL="")
+    def test_download_button_is_hidden_without_url(self):
+        response = self.client.get(reverse("dashboard"))
+        self.assertNotContains(response, "Télécharger SystAudit")
+
+    @override_settings(CLIENT_DOWNLOAD_URL="javascript:alert(1)")
+    def test_unsafe_download_url_is_ignored(self):
+        response = self.client.get(reverse("dashboard"))
+        self.assertNotContains(response, "javascript:alert(1)")
