@@ -247,6 +247,19 @@ def _email_uses_console():
     return settings.MAILERS["default"]["BACKEND"] == "django.core.mail.backends.console.EmailBackend"
 
 
+def _client_download_url():
+    """Adresse de téléchargement du client ; ignorée si elle n'est pas sûre."""
+    url = getattr(settings, "CLIENT_DOWNLOAD_URL", "")
+    from urllib.parse import urlparse
+
+    parsed = urlparse(url)
+    if parsed.scheme == "https" and parsed.hostname:
+        return url
+    if parsed.scheme == "http" and parsed.hostname in ("127.0.0.1", "localhost"):
+        return url
+    return ""
+
+
 def _record_workspace_activity(workspace, actor, action, target_label=""):
     if workspace:
         WorkspaceActivity.objects.create(
@@ -435,6 +448,7 @@ def dashboard_view(request):
             "pending_invitations": pending_invitations,
             "managed_computer_count": _managed_computers_for_user(request.user).count(),
             "email_console_mode": _email_uses_console(),
+            "client_download_url": _client_download_url(),
             "workspace_activity": workspace_activity,
         },
     )
