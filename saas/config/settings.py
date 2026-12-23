@@ -234,3 +234,9 @@ FEDAPAY_PREMIUM_PRICE_XOF = int(os.environ.get("FEDAPAY_PREMIUM_PRICE_XOF", "0")
 FEDAPAY_PREMIUM_MAX_DEVICES = int(os.environ.get("FEDAPAY_PREMIUM_MAX_DEVICES", "5"))
 
 CLIENT_DOWNLOAD_URL = os.environ.get("SYSAUDIT_CLIENT_DOWNLOAD_URL", "").strip()
+
+# Chiffrement des rapports d'audit (la cle privee ne va jamais dans Git)
+REPORT_PRIVATE_KEY_B64 = os.environ.get("SYSAUDIT_REPORT_PRIVATE_KEY_B64", "").strip()
+REQUIRE_ENCRYPTED_REPORTS = os.environ.get(
+    "SYSAUDIT_REQUIRE_ENCRYPTED_REPORTS", "false"
+).strip().lower() in ("1", "true", "yes")

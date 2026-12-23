@@ -5,6 +5,9 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 
+from .report_encryption import encrypt_sections
+from .report_public_key import PUBLIC_KEY_PEM
+
 
 def _validated_base_url(url):
     """Refuse l'envoi de clés de licence et de rapports en clair."""
@@ -160,16 +163,23 @@ def submit_audit_report(
     Submit a completed SystAudit report to the SaaS API.
     """
 
-    payload = json.dumps(
-        {
-            "key": key,
-            "device_id": device_id,
-            "score": report.get("score"),
-            "summary": report.get("summary", {}),
-            "findings": report.get("findings", []),
-            "recommendations": report.get("recommendations", []),
-        }
-    ).encode("utf-8")
+    sections = {
+        "summary": report.get("summary", {}),
+        "findings": report.get("findings", []),
+        "recommendations": report.get("recommendations", []),
+    }
+    body = {
+        "key": key,
+        "device_id": device_id,
+        "score": report.get("score"),
+    }
+
+    if PUBLIC_KEY_PEM.strip():
+        body["encrypted"] = encrypt_sections(sections, PUBLIC_KEY_PEM, device_id)
+    else:
+        body.update(sections)
+
+    payload = json.dumps(body).encode("utf-8")
 
     request = Request(
         api_url,

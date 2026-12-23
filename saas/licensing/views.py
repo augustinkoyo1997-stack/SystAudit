@@ -8,6 +8,11 @@ from django.db import transaction
 from accounts.models import License, ManagedComputer, Workspace, WorkspaceActivity
 from .alerts import notify_audit_alerts
 from .models import AuditReport, LicensedDevice
+from .report_crypto import (
+    ReportDecryptionError,
+    decrypt_report_sections,
+    encrypted_reports_required,
+)
 
 
 MAX_FINDINGS = 500
@@ -234,6 +239,32 @@ def submit_audit_report(request):
             {
                 "saved": False,
                 "error": "Score must be between 0 and 100.",
+            },
+            status=400,
+        )
+
+    encrypted_envelope = request.data.get("encrypted")
+
+    if encrypted_envelope is not None:
+        try:
+            sections = decrypt_report_sections(encrypted_envelope, device_id)
+        except ReportDecryptionError:
+            return Response(
+                {
+                    "saved": False,
+                    "error": "Encrypted report could not be decrypted.",
+                },
+                status=400,
+            )
+
+        summary = sections.get("summary")
+        findings = sections.get("findings")
+        recommendations = sections.get("recommendations")
+    elif encrypted_reports_required():
+        return Response(
+            {
+                "saved": False,
+                "error": "Encrypted reports are required.",
             },
             status=400,
         )
