@@ -1,6 +1,6 @@
 colorama==0.4.6
-Django==6.1
-djangorestframework==3.18.0
+Django==6.1.4
+djangorestframework==3.18.2
 iniconfig==2.3.0
 packaging==26.3
 pluggy==1.6.0
@@ -14,3 +14,4 @@ qrcode==8.2
 requests==2.34.2
 gunicorn==23.0.0
 whitenoise==6.9.0
+django-axes==9.1.0

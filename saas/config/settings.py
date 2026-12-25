@@ -68,6 +68,7 @@ if not DEBUG:
 
 INSTALLED_APPS = [
     'django.contrib.admin',
+    'axes',
     'django.contrib.auth',
     'django.contrib.contenttypes',
     'django.contrib.sessions',
@@ -85,7 +86,25 @@ INSTALLED_APPS = [
 
 # Baseline limits for public API endpoints; production multi-worker deployments
 # should point Django's cache at one shared Redis service.
+# Nombre de proxys de confiance devant l'application (0 en accès direct).
+NUM_PROXIES = int(os.environ.get(
+    "DJANGO_NUM_PROXIES",
+    "1" if os.environ.get("DJANGO_BEHIND_PROXY", "false").lower() == "true" else "0",
+))
+
+# Blocage après des échecs de connexion répétés (site et administration).
+AUTHENTICATION_BACKENDS = [
+    "config.backends.LoginLockBackend",
+    "django.contrib.auth.backends.ModelBackend",
+]
+AXES_FAILURE_LIMIT = 5
+AXES_COOLOFF_TIME = 0.25  # heures, soit 15 minutes
+AXES_LOCKOUT_PARAMETERS = [["username", "ip_address"]]
+AXES_RESET_ON_SUCCESS = True
+
 REST_FRAMEWORK = {
+    # REMOTE_ADDR est déjà corrigé par ClientIPMiddleware.
+    "NUM_PROXIES": 0,
     "DEFAULT_THROTTLE_CLASSES": [
         "rest_framework.throttling.AnonRateThrottle",
         "rest_framework.throttling.UserRateThrottle",
@@ -97,6 +116,7 @@ REST_FRAMEWORK = {
 }
 
 MIDDLEWARE = [
+    'config.middleware.ClientIPMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
@@ -105,6 +125,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'axes.middleware.AxesMiddleware',
 ]
 
 ROOT_URLCONF = 'config.urls'

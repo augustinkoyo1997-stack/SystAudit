@@ -36,3 +36,7 @@ sinon le site redirige vers HTTPS.
 - Tester FedaPay en `sandbox` avant de passer en `live`
   (webhook : `https://votre-domaine/billing/webhook/fedapay/`)
 - Fabriquer le client Windows avec l'adresse du site
+
+## 5. Sécurité derrière un proxy
+`DJANGO_NUM_PROXIES` indique le nombre de proxys devant le site (1 par défaut avec
+`DJANGO_BEHIND_PROXY=true`). Le vérifier chez l'hébergeur avant l'ouverture au public.

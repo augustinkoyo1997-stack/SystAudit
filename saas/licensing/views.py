@@ -265,6 +265,15 @@ def submit_audit_report(request):
             status=400,
         )
 
+    if not all(isinstance(item, dict) for item in findings):
+        return Response(
+            {
+                "saved": False,
+                "error": "Each finding must be an object.",
+            },
+            status=400,
+        )
+
     if not isinstance(recommendations, list):
         return Response(
             {
